@@ -1,0 +1,47 @@
+body.setup {
+	display: block;
+	height: auto;
+	min-height: 100vh;
+}
+.setup main {
+	display: block;
+	padding: 28px 40px;
+}
+.setup header {
+	text-align: center;
+	margin-bottom: 20px;
+}
+.setup h1 {
+	margin: 8px 0 0;
+	font-size: 22px;
+}
+.setup header p {
+	margin: 4px 0 0;
+	color: var(--dim);
+}
+.setup section {
+	margin-bottom: 14px;
+	padding: 16px 20px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--panel);
+}
+.setup h2 {
+	margin: 0 0 10px;
+	font-size: 15px;
+}
+.setup label {
+	display: grid;
+	gap: 3px;
+	font-size: 12px;
+	color: var(--dim);
+}
+.setup label input {
+	font-size: 14px;
+	color: var(--text);
+}
+.setup .row {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}

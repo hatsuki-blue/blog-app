@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			http-equiv="content-security-policy"
+			content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'"
+		/>
+		<title>Blog Studio</title>
+		<link rel="stylesheet" href="../public/style.css" />
+		<link rel="stylesheet" href="setup.css" />
+	</head>
+	<body class="setup">
+		<main>
+			<header>
+				<img src="../public/icon.svg" alt="" width="52" height="52" />
+				<h1>Blog Studio</h1>
+				<p>ブログのフォルダーを開いて始めます。</p>
+			</header>
+
+			<section id="no-git" hidden>
+				<h2>先に Git を入れてください</h2>
+				<p id="git-note"></p>
+				<div class="row">
+					<button id="git-page" type="button" class="primary">
+						Git のダウンロードページを開く</button
+					><button id="retry" type="button">もう一度確認</button>
+				</div>
+			</section>
+
+			<div id="choices" hidden>
+				<p id="missing" class="error" hidden></p>
+				<section>
+					<h2>このPCにブログのフォルダーがある</h2>
+					<button id="choose" type="button" class="primary">フォルダーを選ぶ</button>
+				</section>
+				<section>
+					<h2>まだない</h2>
+					<form id="clone">
+						<label
+							>GitHubのリポジトリ<input
+								id="repository"
+								placeholder="ユーザー名/リポジトリ名"
+								required
+								autocomplete="off"
+								spellcheck="false"
+						/></label>
+						<p class="hint" id="target"></p>
+						<button type="submit">GitHubから取得して開く</button>
+					</form>
+				</section>
+			</div>
+			<p id="progress" role="status" hidden></p>
+			<p id="error" class="error" role="alert" hidden></p>
+		</main>
+		<script type="module" src="setup.js"></script>
+	</body>
+</html>

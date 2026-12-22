@@ -1,0 +1,92 @@
+{
+	"name": "blog-studio",
+	"productName": "Blog Studio",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Astro ブログの記事を書いて、GitHub に push するまでを行うデスクトップアプリ",
+	"type": "module",
+	"main": "src/main.mjs",
+	"desktopName": "blog-studio.desktop",
+	"author": "hatsuki-blue",
+	"scripts": {
+		"start": "electron .",
+		"test": "node --test test/unit.test.mjs",
+		"test:app": "node test/app.e2e.mjs",
+		"dist": "electron-builder --publish never"
+	},
+	"build": {
+		"appId": "link.hatsuki.blog-studio",
+		"productName": "Blog Studio",
+		"files": [
+			"src/**",
+			"package.json"
+		],
+		"asarUnpack": [
+			"node_modules/pnpm/**"
+		],
+		"electronLanguages": [
+			"ja",
+			"en-US",
+			"en"
+		],
+		"npmRebuild": false,
+		"win": {
+			"target": [
+				{
+					"target": "nsis",
+					"arch": [
+						"x64"
+					]
+				}
+			]
+		},
+		"nsis": {
+			"oneClick": true,
+			"perMachine": false,
+			"createDesktopShortcut": "always",
+			"artifactName": "Blog-Studio-Windows.${ext}"
+		},
+		"mac": {
+			"target": [
+				{
+					"target": "dmg",
+					"arch": [
+						"universal"
+					]
+				}
+			],
+			"category": "public.app-category.productivity",
+			"identity": "-",
+			"hardenedRuntime": false,
+			"x64ArchFiles": "**/pnpm/**"
+		},
+		"dmg": {
+			"artifactName": "Blog-Studio-Mac.${ext}"
+		},
+		"linux": {
+			"target": [
+				{
+					"target": "AppImage",
+					"arch": [
+						"x64"
+					]
+				}
+			],
+			"category": "Office",
+			"syncDesktopName": true
+		},
+		"appImage": {
+			"artifactName": "Blog-Studio-Linux.${ext}"
+		}
+	},
+	"dependencies": {
+		"marked": "18.4.4",
+		"pnpm": "10.33.0",
+		"yaml": "2.8.4"
+	},
+	"devDependencies": {
+		"electron": "45.8.2",
+		"electron-builder": "26.18.0",
+		"playwright-core": "1.66.1"
+	}
+}

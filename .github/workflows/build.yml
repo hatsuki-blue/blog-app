@@ -1,0 +1,94 @@
+name: Build
+
+on:
+    push:
+        branches: [main]
+        tags: ["v*"]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        name: ${{ matrix.name }}
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { name: Windows, os: windows-latest, file: Blog-Studio-Windows.exe }
+                    - { name: Mac, os: macos-latest, file: Blog-Studio-Mac.dmg }
+                    - { name: Linux, os: ubuntu-latest, file: Blog-Studio-Linux.AppImage }
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+            - run: npm test
+            - run: npm run dist
+
+            # 配布するファイルを、使う人と同じように入れてから起動して確かめる
+            - name: Install (Windows)
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: |
+                  Start-Process -Wait dist/Blog-Studio-Windows.exe -ArgumentList '/S'
+                  $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Blog Studio.lnk'
+                  if (-not (Test-Path $shortcut)) { throw 'デスクトップにアイコンがありません' }
+                  $target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
+                  "APP_PATH=$target" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+            - name: Install (Mac)
+              if: runner.os == 'macOS'
+              run: |
+                  hdiutil attach dist/Blog-Studio-Mac.dmg -nobrowse -mountpoint /tmp/blog-studio
+                  cp -R "/tmp/blog-studio/Blog Studio.app" /Applications/
+                  hdiutil detach /tmp/blog-studio
+                  codesign --verify --deep --strict "/Applications/Blog Studio.app"
+                  lipo -archs "/Applications/Blog Studio.app/Contents/MacOS/Blog Studio"
+                  echo "APP_PATH=/Applications/Blog Studio.app/Contents/MacOS/Blog Studio" >> "$GITHUB_ENV"
+            - name: Install (Linux)
+              if: runner.os == 'Linux'
+              run: |
+                  echo "APP_PATH=$PWD/dist/Blog-Studio-Linux.AppImage" >> "$GITHUB_ENV"
+                  echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+
+            - name: Test the installed app
+              timeout-minutes: 8
+              run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:app
+
+            - uses: actions/upload-artifact@v4
+              if: always()
+              with:
+                  name: screenshots-${{ matrix.name }}
+                  path: dist/screenshots
+                  if-no-files-found: ignore
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: ${{ matrix.file }}
+                  path: dist/${{ matrix.file }}
+                  if-no-files-found: error
+                  compression-level: 0
+
+    release:
+        if: startsWith(github.ref, 'refs/tags/v')
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/download-artifact@v4
+              with:
+                  pattern: Blog-Studio-*
+                  path: files
+                  merge-multiple: true
+            - run: gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Blog Studio $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+              env:
+                  GH_TOKEN: ${{ github.token }}

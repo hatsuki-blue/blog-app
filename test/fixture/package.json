@@ -1,0 +1,1 @@
+{ "name": "fixture-blog", "private": true, "type": "module", "dependencies": { "astro": "6.3.0" } }
