@@ -27,7 +27,8 @@ author: Me
 `;
 
 function setup(t) {
-	const base = fs.mkdtempSync(path.join(os.tmpdir(), "blog-studio-"));
+	// Windows の短縮名（RUNNER~1 など）を、正式な名前にそろえる
+	const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "blog-studio-")));
 	t.after(() => fs.rmSync(base, { recursive: true, force: true }));
 	const git = (cwd, ...args) =>
 		execFileSync("git", args, {
