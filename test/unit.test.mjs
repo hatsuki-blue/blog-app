@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
 import { cloneBlog, inspectFolder, parseRepository } from "../src/blog-folder.mjs";
-import { createGit } from "../src/git.mjs";
+import { createGit, explainNetwork } from "../src/git.mjs";
 import { applyChanges, createPosts, imageReferences } from "../src/posts.mjs";
 import { createServer } from "../src/server.mjs";
 
@@ -296,5 +296,29 @@ test("Git の名前が未設定でも、入力した名前で公開できる", a
 	assert.equal(
 		git(remote, "log", "-1", "--format=%an <%ae>", "main"),
 		"新しい人 <new@example.com>",
+	);
+});
+
+test("失敗の理由を取り違えない", () => {
+	const code = (detail) => explainNetwork({ detail }).code;
+	const sha = "4031b2c3d4e5f60718293a4b5c6d7e8f90a1b403";
+	assert.equal(
+		code(`!\t${sha}:refs/heads/main\t[remote rejected] (pre-receive hook declined)`),
+		"protected",
+	);
+	assert.equal(code("The requested URL returned error: 403"), "auth");
+	assert.equal(
+		code("fatal: could not read Username for 'https://github.com': terminal prompts disabled"),
+		"auth",
+	);
+	assert.equal(
+		code(
+			"remote: Repository not found.\nfatal: repository 'https://github.com/a/b.git/' not found",
+		),
+		"not-found",
+	);
+	assert.equal(
+		code("fatal: unable to access 'x': Could not resolve host: github.com"),
+		"network",
 	);
 });

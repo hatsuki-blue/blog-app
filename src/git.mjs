@@ -351,8 +351,17 @@ export function explainNetwork(e) {
 	if (e.code === "timeout") {
 		return new GitError("GitHub との通信が時間切れになりました。", "timeout", detail);
 	}
+	if (/Repository not found|repository '[^']*' not found/i.test(detail)) {
+		// 非公開リポジトリは、ログインしていないと「見つからない」と返される
+		return new GitError(
+			"リポジトリが見つかりません。名前が正しいか、このPCで GitHub にログインしているか確認してください。",
+			"not-found",
+			detail,
+		);
+	}
+	// 数字だけで判定すると、コミットの識別番号に含まれる 403 と区別できない
 	if (
-		/Authentication failed|could not read Username|Permission denied|403|Invalid username/i.test(
+		/Authentication failed|could not read (Username|Password)|Permission denied|returned error: 40[13]|Invalid username/i.test(
 			detail,
 		)
 	) {
