@@ -5,6 +5,8 @@ on:
         branches: [main]
         tags: ["v*"]
     pull_request:
+    # 「Run workflow」を押すと、テストのあと Releases に公開する
+    workflow_dispatch:
 
 permissions:
     contents: read
@@ -77,7 +79,7 @@ jobs:
                   compression-level: 0
 
     release:
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         needs: build
         runs-on: ubuntu-latest
         permissions:
@@ -89,6 +91,17 @@ jobs:
                   pattern: Blog-Studio-*
                   path: files
                   merge-multiple: true
-            - run: gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Blog Studio $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+            - name: Publish
+              run: |
+                  tag="v$(jq -r .version package.json)"
+                  if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+                    echo "::error::タグ $GITHUB_REF_NAME と package.json の version ($tag) が違います"
+                    exit 1
+                  fi
+                  if gh release view "$tag" >/dev/null 2>&1; then
+                    echo "::error::$tag は公開済みです。package.json の version を上げてください"
+                    exit 1
+                  fi
+                  gh release create "$tag" files/* --target "$GITHUB_SHA" --title "Blog Studio $tag" --notes-file .github/release-notes.md
               env:
                   GH_TOKEN: ${{ github.token }}

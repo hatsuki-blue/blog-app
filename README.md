@@ -80,4 +80,5 @@ npm run test:app   # アプリを起動して通しでテスト
 npm run dist       # この PC 用の配布ファイルを dist/ に作る
 ```
 
-`v1.0.1` のようなタグを push すると、GitHub Actions が 3 つの OS でビルドとテストを行い、Releases に公開します。
+新しい版を公開するには、`package.json` の `version` を上げて `main` に push し、GitHub の「Actions」→「Build」→「Run workflow」を押します。
+3 つの OS でビルドとテストを行い、すべて通ったら Releases に公開します。
