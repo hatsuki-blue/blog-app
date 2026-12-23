@@ -10,8 +10,10 @@
 	"author": "hatsuki-blue",
 	"scripts": {
 		"start": "electron .",
-		"test": "node --test test/unit.test.mjs",
+		"test": "node --test test/unit.test.mjs test/mobile.test.mjs",
 		"test:app": "node test/app.e2e.mjs",
+		"test:mobile": "node test/mobile.e2e.mjs",
+		"mobile": "node mobile/build.mjs --serve",
 		"dist": "electron-builder --publish never"
 	},
 	"build": {
@@ -87,6 +89,7 @@
 	"devDependencies": {
 		"electron": "45.8.2",
 		"electron-builder": "26.18.0",
+		"esbuild": "0.27.7",
 		"playwright-core": "1.66.1"
 	}
 }

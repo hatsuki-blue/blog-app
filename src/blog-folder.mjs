@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { explainNetwork, GitError } from "./git.mjs";
-import { POSTS_DIR } from "./posts.mjs";
+import { POSTS_DIR } from "./post-format.mjs";
 
 const CLONE_TIMEOUT = 15 * 60_000;
 

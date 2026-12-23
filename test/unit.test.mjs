@@ -10,7 +10,8 @@ import { pathToFileURL } from "node:url";
 
 import { cloneBlog, inspectFolder, parseRepository } from "../src/blog-folder.mjs";
 import { createGit, explainNetwork } from "../src/git.mjs";
-import { applyChanges, createPosts, imageReferences } from "../src/posts.mjs";
+import { applyChanges, imageReferences } from "../src/post-format.mjs";
+import { createPosts } from "../src/posts.mjs";
 import { createServer } from "../src/server.mjs";
 
 const POST = "src/content/posts/hello.md";

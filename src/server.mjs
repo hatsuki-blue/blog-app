@@ -6,7 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createGit, GitError } from "./git.mjs";
-import { createPosts, PostError, POSTS_DIR } from "./posts.mjs";
+import { PostError, POSTS_DIR, postUrl, readConfig } from "./post-format.mjs";
+import { createPosts } from "./posts.mjs";
 import { createPreview } from "./site-preview.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -36,8 +37,7 @@ export async function createServer(root, options = {}) {
 	const posts = createPosts(root);
 	const token = randomBytes(24).toString("hex");
 	const config = await fs.readFile(path.join(root, "src/config.ts"), "utf8").catch(() => "");
-	const siteUrl = config.match(/siteURL:\s*["'`]([^"'`]+)/)?.[1] ?? "";
-	const author = config.match(/profileConfig[\s\S]*?\bname:\s*["'`]([^"'`]+)/)?.[1] ?? "";
+	const { siteUrl, author } = readConfig(config);
 	const clients = new Set();
 	let prefs = { ...options.prefs };
 	let lastSync = { online: null, message: "" };
@@ -53,9 +53,6 @@ export async function createServer(root, options = {}) {
 	const broadcast = (event, data) => {
 		for (const res of clients) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 	};
-
-	const urlPath = (name) =>
-		`posts/${encodeURI(name.replace(/(\/index)?\.mdx?$/, "").toLowerCase())}/`;
 
 	/* 通信中も執筆を止めないよう、取得は順番待ちの外で行う */
 	let syncing = null;
@@ -97,7 +94,7 @@ export async function createServer(root, options = {}) {
 				if (!published) status = "new";
 				else if (published === local) status = "published";
 				else if (head.get(p.file) === local) status = "outdated";
-				return { ...p, status, url: siteUrl + urlPath(p.name) };
+				return { ...p, status, url: postUrl(siteUrl, p.name) };
 			}),
 		};
 	}
@@ -147,7 +144,7 @@ export async function createServer(root, options = {}) {
 					local: result.local,
 					message: "",
 				};
-				return { ...result, url: siteUrl + urlPath(json.name) };
+				return { ...result, url: postUrl(siteUrl, json.name) };
 			});
 		},
 		"POST /api/discard": ({ json }) =>
@@ -162,7 +159,7 @@ export async function createServer(root, options = {}) {
 			}),
 		"POST /api/preview": async ({ json }) => {
 			posts.resolve(json.name);
-			return { url: `${await preview.url()}/${urlPath(json.name)}` };
+			return { url: postUrl(`${await preview.url()}/`, json.name) };
 		},
 		"POST /api/prefs": ({ json }) => {
 			prefs = { ...prefs, ...json };

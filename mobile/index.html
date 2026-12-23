@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+		/>
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'"
+		/>
+		<meta name="referrer" content="no-referrer" />
+		<title>Blog Studio</title>
+		<meta
+			name="description"
+			content="ブログの記事を書いて、GitHub に push するスマホ用アプリ"
+		/>
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#161c24" media="(prefers-color-scheme: dark)" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="Blog Studio" />
+		<link rel="manifest" href="manifest.webmanifest" />
+		<link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+		<link rel="stylesheet" href="style.css" />
+	</head>
+	<body>
+		<div class="app">
+			<div id="notice" class="notice" role="status" hidden>
+				<p></p>
+				<button type="button" id="notice-action" hidden></button>
+				<button type="button" id="notice-close" class="quiet" aria-label="閉じる">✕</button>
+			</div>
+
+			<!-- 最初の設定 -->
+			<section id="setup" class="scroll" hidden>
+				<img src="icons/icon.svg" alt="" width="56" height="56" />
+				<h1>Blog Studio</h1>
+				<p class="lead">ブログの記事を書いて、このスマホから公開できます。</p>
+
+				<div id="install" class="card" hidden>
+					<h2>まず、ホーム画面に追加</h2>
+					<ol id="install-ios" hidden>
+						<li>共有ボタン（□に↑の印。見当たらないときは「…」の中）を押す</li>
+						<li>「ホーム画面に追加」を押す</li>
+						<li>ホーム画面にできた「Blog Studio」を開き、続きの設定をする</li>
+					</ol>
+					<button type="button" id="install-button" class="primary wide" hidden>
+						ホーム画面に追加
+					</button>
+					<p id="install-other" hidden>
+						ブラウザーのメニューから「ホーム画面に追加」または「アプリをインストール」を選びます。
+					</p>
+					<button type="button" id="install-skip" class="quiet wide">
+						追加せずに、このまま使う
+					</button>
+					<p id="install-warning" class="hint" hidden>
+						追加せずに使うと、しばらく開かなかったときに、書きかけの記事が iPhone
+						に自動で消されることがあります。
+					</p>
+				</div>
+
+				<div id="connect" hidden>
+					<div class="card">
+						<h2>1. GitHub で鍵（トークン）を作る</h2>
+						<p>
+							このアプリがブログに書き込むための鍵です。必要な許可は、選んだ状態で開きます。
+						</p>
+						<a id="token-link" class="button wide" target="_blank" rel="noopener"
+							>GitHub を開く</a
+						>
+						<ol>
+							<li>
+								「Repository access」で<b>「Only select repositories」</b
+								>を選び、ブログのリポジトリを選ぶ
+							</li>
+							<li>一番下の「Generate token」を押す</li>
+							<li>表示された <code>github_pat_</code> で始まる文字をコピーする</li>
+						</ol>
+					</div>
+					<form id="token-form" class="card">
+						<h2>2. 鍵を貼り付ける</h2>
+						<label
+							>トークン<input
+								id="token"
+								type="password"
+								required
+								autocomplete="off"
+								autocapitalize="off"
+								spellcheck="false"
+								placeholder="github_pat_…"
+						/></label>
+						<label id="repo-choice" hidden
+							>ブログのリポジトリ<select id="repo-select"></select
+						></label>
+						<p class="error" id="token-error" role="alert" hidden></p>
+						<button class="primary wide" id="token-go">接続する</button>
+						<p class="hint">
+							トークンはこのスマホの中だけに保存し、GitHub 以外には送りません。
+						</p>
+					</form>
+					<button type="button" id="setup-cancel" class="quiet wide" hidden>
+						キャンセル
+					</button>
+				</div>
+			</section>
+
+			<!-- 記事の一覧 -->
+			<section id="list" hidden>
+				<header class="bar">
+					<h1>記事</h1>
+					<button type="button" id="sync" class="quiet">最新にする</button>
+					<button type="button" id="settings-open" class="quiet">設定</button>
+				</header>
+				<div class="search">
+					<input
+						id="search"
+						type="search"
+						placeholder="記事を検索"
+						aria-label="記事を検索"
+						enterkeyhint="search"
+					/>
+				</div>
+				<nav id="posts" class="scroll" aria-label="記事一覧"></nav>
+				<div class="bottom">
+					<button type="button" id="new" class="primary wide">＋ 新しい記事</button>
+				</div>
+			</section>
+
+			<!-- 記事の編集 -->
+			<section id="editor" hidden>
+				<header class="bar">
+					<button type="button" id="back" class="quiet" aria-label="記事一覧に戻る">
+						‹ 一覧
+					</button>
+					<span id="saved" class="saved" role="status"></span>
+					<button type="button" id="publish" class="primary">公開する</button>
+				</header>
+				<div class="tabs" role="tablist" aria-label="表示の切り替え">
+					<button type="button" role="tab" id="tab-write" aria-controls="write">
+						本文
+					</button>
+					<button type="button" role="tab" id="tab-meta" aria-controls="meta">
+						記事の設定
+					</button>
+					<button type="button" role="tab" id="tab-view" aria-controls="view">
+						プレビュー
+					</button>
+				</div>
+
+				<div id="write" role="tabpanel" aria-labelledby="tab-write">
+					<input
+						id="title"
+						class="title"
+						placeholder="タイトル"
+						aria-label="タイトル"
+						autocomplete="off"
+						enterkeyhint="next"
+					/>
+					<textarea
+						id="body"
+						aria-label="本文"
+						placeholder="本文を書きます。写真は下の「写真」から入れられます。"
+					></textarea>
+					<div class="toolbar" role="toolbar" aria-label="書式">
+						<button type="button" data-cmd="image">写真</button>
+						<button type="button" data-cmd="heading">見出し</button>
+						<button type="button" data-cmd="bold"><b>太字</b></button>
+						<button type="button" data-cmd="link">リンク</button>
+						<button type="button" data-cmd="list">箇条書き</button>
+						<button type="button" data-cmd="quote">引用</button>
+						<button type="button" data-cmd="code">コード</button>
+						<button type="button" id="auto-br" aria-pressed="true">
+							改行に &lt;br&gt;
+						</button>
+					</div>
+				</div>
+
+				<div id="meta" class="scroll" role="tabpanel" aria-labelledby="tab-meta" hidden>
+					<label
+						>説明（一覧に出る一文）<input id="description" autocomplete="off"
+					/></label>
+					<label>カテゴリー<input id="category" autocomplete="off" /></label>
+					<div id="category-chips" class="chips"></div>
+					<label>タグ（カンマ区切り）<input id="tags" autocomplete="off" /></label>
+					<div id="tag-chips" class="chips"></div>
+					<label>公開日<input id="published" type="date" required /></label>
+					<label>更新日（任意）<input id="updated" type="date" /></label>
+					<div class="field">
+						カバー画像（任意）
+						<img id="cover" alt="" hidden />
+						<div class="row">
+							<button type="button" id="cover-pick">画像を選ぶ</button>
+							<button type="button" id="cover-clear" class="quiet" hidden>
+								外す
+							</button>
+						</div>
+					</div>
+					<label class="check"
+						><input id="pinned" type="checkbox" />一覧の先頭に固定</label
+					>
+					<label class="check"
+						><input id="draft" type="checkbox" />下書き（push
+						してもサイトに出さない）</label
+					>
+					<p class="hint" id="post-url"></p>
+					<button type="button" id="discard" class="danger wide"></button>
+				</div>
+
+				<div id="view" role="tabpanel" aria-labelledby="tab-view" hidden>
+					<iframe id="preview" title="プレビュー" sandbox="allow-same-origin"></iframe>
+				</div>
+			</section>
+
+			<!-- アプリの設定 -->
+			<section id="settings" hidden>
+				<header class="bar">
+					<button type="button" id="settings-back" class="quiet">‹ 一覧</button>
+					<h1>設定</h1>
+				</header>
+				<div class="scroll">
+					<div class="card">
+						<h2>接続しているブログ</h2>
+						<p id="repo-name"></p>
+						<button type="button" id="token-change" class="wide">
+							トークンを入れ直す
+						</button>
+						<p class="hint">
+							期限が切れたときに使います。このスマホで書いた下書きは残ります。
+						</p>
+					</div>
+					<div class="card">
+						<h2>このスマホから消す</h2>
+						<p>
+							トークンと、まだ公開していない下書きを消します。公開済みの記事には影響しません。
+						</p>
+						<button type="button" id="wipe" class="danger wide">すべて消す</button>
+						<p class="hint">
+							スマホをなくしたときは、<a
+								href="https://github.com/settings/personal-access-tokens"
+								target="_blank"
+								rel="noopener"
+								>GitHub のトークン一覧</a
+							>で「Blog Studio」を削除すると、このアプリから書き込めなくなります。
+						</p>
+					</div>
+				</div>
+			</section>
+		</div>
+		<input id="file" type="file" accept="image/*" multiple hidden />
+
+		<dialog id="new-dialog" aria-labelledby="new-heading">
+			<form method="dialog">
+				<h2 id="new-heading">新しい記事</h2>
+				<label>タイトル<input id="new-title" required autocomplete="off" /></label>
+				<label
+					>URL 名（半角の英小文字・数字・ハイフン）<input
+						id="new-slug"
+						required
+						pattern="[a-z0-9]+(-[a-z0-9]+)*"
+						inputmode="url"
+						autocomplete="off"
+						autocapitalize="off"
+						autocorrect="off"
+						spellcheck="false"
+				/></label>
+				<p class="hint" id="new-url"></p>
+				<p class="error" id="new-error" role="alert" hidden></p>
+				<div class="actions">
+					<button type="button" data-close>キャンセル</button
+					><button class="primary">書き始める</button>
+				</div>
+			</form>
+		</dialog>
+
+		<dialog id="publish-dialog" aria-labelledby="publish-heading">
+			<form method="dialog">
+				<h2 id="publish-heading"></h2>
+				<div id="publish-form">
+					<p id="publish-note"></p>
+					<p class="label">送るファイル（これ以外は送りません）</p>
+					<ul id="publish-files" class="files"></ul>
+					<label
+						>コミットメッセージ<input id="publish-message" required autocomplete="off"
+					/></label>
+				</div>
+				<ol id="publish-steps" class="steps" hidden>
+					<li data-step="fetch">GitHub の最新の状態を確認</li>
+					<li data-step="upload">記事と画像を送る</li>
+					<li data-step="push">main に反映（push）</li>
+				</ol>
+				<div id="publish-done" hidden>
+					<p><b id="done-title"></b></p>
+					<p id="done-note"></p>
+					<p><a id="done-link" target="_blank" rel="noopener"></a></p>
+				</div>
+				<div class="error" id="publish-error" role="alert" hidden>
+					<p></p>
+					<details>
+						<summary>詳細</summary>
+						<pre></pre>
+					</details>
+				</div>
+				<div class="actions">
+					<button type="button" id="take-remote" hidden>公開版を読み込む</button>
+					<button type="button" id="overwrite" class="danger" hidden>
+						自分の内容で上書き
+					</button>
+					<button type="button" data-close id="publish-close">キャンセル</button>
+					<button class="primary" id="publish-go"></button>
+				</div>
+			</form>
+		</dialog>
+
+		<dialog id="confirm-dialog" aria-labelledby="confirm-heading">
+			<form method="dialog">
+				<h2 id="confirm-heading"></h2>
+				<p></p>
+				<div class="actions">
+					<button value="cancel">キャンセル</button
+					><button class="danger" value="ok"></button>
+				</div>
+			</form>
+		</dialog>
+		<script type="module" src="app.js"></script>
+	</body>
+</html>

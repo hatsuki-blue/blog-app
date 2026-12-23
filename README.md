@@ -1,6 +1,11 @@
 # Blog Studio
 
-Astro で作ったブログの記事を書いて、画像を入れて、GitHub に push するまでを 1 つの画面で行うデスクトップアプリです。
+Astro で作ったブログの記事を書いて、画像を入れて、GitHub に push するまでを 1 つのアプリで行えます。
+
+- **スマホ版**（iPhone・Android）: <https://hatsuki-blue.github.io/blog-app/> を開いて、ホーム画面に追加する → [スマホ版の使い方](#スマホ版)
+- **PC 版**（Windows・Mac・Linux）: 下からダウンロードする
+
+# PC 版
 
 ## ダウンロード
 
@@ -58,15 +63,51 @@ GitHub へのログインには、PC の Git の認証をそのまま使いま�
 - 右のプレビューは簡易表示です。本番と同じ見た目は「実際のサイトで確認」で見られます（初回は準備に数分かかることがあります）。
 - 「下書き」にして push した記事はサイトに出ませんが、リポジトリが公開なら GitHub 上では読めます。
 
+# スマホ版
+
+PC も Git も要りません。スマホだけで記事を書いて、GitHub に push できます。
+iPhone は iOS 17.5 以降、Android は Chrome 123 以降で動きます。
+
+## 入れ方（スマホ版）
+
+1. スマホで <https://hatsuki-blue.github.io/blog-app/> を開く
+2. ホーム画面に追加する
+    - **iPhone**: 共有ボタン（□に↑の印。見当たらないときは「…」の中）→「ホーム画面に追加」
+    - **Android**: 画面の「ホーム画面に追加」ボタン
+3. ホーム画面の「Blog Studio」を押して開き、「GitHub を開く」を押す
+4. 「Repository access」で「Only select repositories」を選び、ブログのリポジトリを選んで「Generate token」を押す
+5. 表示された `github_pat_` で始まる文字をコピーし、アプリに貼り付けて「接続する」を押す
+
+手順 5 の文字（トークン）は、そのリポジトリに書き込むための鍵です。
+
+- スマホの中だけに保存し、送り先は GitHub（`api.github.com`）だけです。人には見せないでください。
+- 90 日で期限が切れます。切れたら「設定」→「トークンを入れ直す」で新しいものに替えます。下書きは残ります。
+- スマホをなくしたときは、[GitHub のトークン一覧](https://github.com/settings/personal-access-tokens)で「Blog Studio」を削除すると、書き込めなくなります。
+
+## 使い方（スマホ版）
+
+1. 「＋ 新しい記事」でタイトルと URL 名を決める（URL 名は後から変えられません）
+2. 本文を書く。写真は「写真」ボタンで入る
+3. カテゴリー・タグ・公開日などは「記事の設定」で決める
+4. 「公開する」を押し、送るファイルを確認して実行する
+
+- 改行すると、行の終わりに `<br>` が付きます。要らないときは「改行に \<br>」ボタンを押して切り替えます。
+- 書いた内容はスマホに自動で保存されます。電波がなくても書けて、公開するまで push されません。
+- 公開していない下書きは、書いたスマホの中にだけあります。PC や別のスマホには出ません。
+- 写真は長辺 2000px に縮めて送り、撮影場所などの情報も消えます。iPhone では WebP の代わりに JPEG になります。
+- プレビューは簡易表示です。本番と同じ見た目は、公開後のサイトか PC 版で確かめてください。
+
+# しくみと開発
+
 ## 公開の仕組み
 
-`origin/main` の最新の状態に、その記事と使っている画像だけを加えたコミットを作って push します。
+`main` の最新の状態に、その記事と使っている画像だけを加えたコミットを作って push します。
 編集中の他のファイルや、まだ push していないコミットは送りません。force push もしません。
 同じ記事が別の場所で更新されていた場合は、上書きする前に確認します。
 
 ## 対応するブログ
 
-- 記事が `src/content/posts/*.md` にあり、push 先が `origin` の `main`
+- 記事が `src/content/posts/*.md` にあり、push 先が `origin` の `main`（スマホ版は、GitHub で既定にしているブランチ）
 - 公開後の URL が `<サイトのURL>/posts/<URL名>/`（サイトの URL は `src/config.ts` の `siteURL` から読みます）
 - 「実際のサイトで確認」を使うには `pnpm-lock.yaml` が必要
 
@@ -78,7 +119,18 @@ npm start          # 起動
 npm test           # 保存・公開処理のテスト（一時フォルダーの Git だけを使う）
 npm run test:app   # アプリを起動して通しでテスト
 npm run dist       # この PC 用の配布ファイルを dist/ に作る
+
+npm run mobile       # スマホ版を作って、PC のブラウザーで開けるようにする
+npm run test:mobile  # スマホ版を Chrome で通しでテスト（偽の GitHub を使う）
 ```
+
+### PC 版の公開
 
 新しい版を公開するには、`package.json` の `version` を上げて `main` に push し、GitHub の「Actions」→「Build」→「Run workflow」を押します。
 3 つの OS でビルドとテストを行い、すべて通ったら Releases に公開します。
+
+### スマホ版の公開
+
+`main` に push すると、テストのあと GitHub Pages に自動で公開されます。
+最初の 1 回だけ、GitHub の「Settings」→「Pages」→「Source」で「GitHub Actions」を選び、「Actions」→「Mobile」→「Run workflow」を押してください。
+アプリを入れたスマホには、次に開いたときに「新しい版があります」と出ます。

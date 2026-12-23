@@ -1,0 +1,73 @@
+name: Mobile
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+            pages: read
+        outputs:
+            pages: ${{ steps.pages.outputs.enabled }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+              env:
+                  # スマホ版では使わない
+                  ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+            - run: npm test
+            # 作ったアプリを、スマホの画面の大きさの Chrome で最後まで操作して確かめる
+            - run: npm run test:mobile
+              env:
+                  REAL_GITHUB: 1
+            - uses: actions/upload-artifact@v4
+              if: always()
+              with:
+                  name: screenshots-Mobile
+                  path: dist/screenshots-mobile
+                  if-no-files-found: ignore
+            - name: Check GitHub Pages
+              id: pages
+              if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+              run: |
+                  if type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type) && [ "$type" = workflow ]; then
+                    echo "enabled=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "::warning::スマホ版はまだ配布されていません。Settings → Pages → Source を「GitHub Actions」にしてから、このワークフローの「Run workflow」を押してください。"
+                  fi
+              env:
+                  GH_TOKEN: ${{ github.token }}
+            - uses: actions/upload-pages-artifact@v3
+              if: steps.pages.outputs.enabled == 'true'
+              with:
+                  path: dist-mobile
+
+    deploy:
+        if: needs.build.outputs.pages == 'true'
+        needs: build
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deploy.outputs.page_url }}
+        concurrency:
+            group: pages
+        steps:
+            - uses: actions/deploy-pages@v4
+              id: deploy

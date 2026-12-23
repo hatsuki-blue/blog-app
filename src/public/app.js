@@ -1,3 +1,5 @@
+import { createEditor } from "./editor.js";
+import { prepareImage } from "./image.js";
 import { mediaUrl, renderPreview } from "./preview.js";
 
 const $ = (id) => document.getElementById(id);
@@ -231,7 +233,9 @@ function renderText() {
 	cancelAnimationFrame(previewFrame);
 	previewFrame = requestAnimationFrame(() => {
 		if ($("show-preview").checked && current)
-			renderPreview($("preview"), $("title").value, body, current.file);
+			renderPreview($("preview"), $("title").value, body, (ref) =>
+				mediaUrl(ref, current.file),
+			);
 	});
 }
 function renderCover() {
@@ -241,73 +245,8 @@ function renderCover() {
 	if (image) $("cover").src = mediaUrl(image, current.file);
 }
 
-/* 元に戻す(Ctrl+Z)が効く形で文字を入れる */
-function insert(text, start, end) {
-	const el = $("body");
-	el.focus();
-	if (start !== undefined) el.setSelectionRange(start, end);
-	if (!document.execCommand("insertText", false, text)) {
-		el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
-		changed();
-	}
-}
-function lineRange() {
-	const { value, selectionStart: s, selectionEnd: e } = $("body");
-	const start = value.lastIndexOf("\n", s - 1) + 1;
-	const next = value.indexOf("\n", e);
-	return [start, next < 0 ? value.length : next];
-}
-function prefixLines(prefix) {
-	const [s, e] = lineRange();
-	const lines = $("body").value.slice(s, e).split("\n");
-	const all = lines.every((l) => l.startsWith(prefix));
-	insert(lines.map((l) => (all ? l.slice(prefix.length) : prefix + l)).join("\n"), s, e);
-}
-function wrap(before, after, placeholder) {
-	const el = $("body");
-	const start = el.selectionStart;
-	const selected = el.value.slice(start, el.selectionEnd) || placeholder;
-	insert(before + selected + after);
-	el.setSelectionRange(start + before.length, start + before.length + selected.length);
-}
-const commands = {
-	heading: () => prefixLines("# "),
-	bold: () => wrap("**", "**", "太字"),
-	list: () => prefixLines("- "),
-	quote: () => prefixLines("> "),
-	code() {
-		const el = $("body");
-		const selected = el.value.slice(el.selectionStart, el.selectionEnd);
-		if (selected && !selected.includes("\n")) wrap("`", "`", "");
-		else wrap("```\n", "\n```\n", "コード");
-	},
-	link() {
-		const el = $("body");
-		const selected = el.value.slice(el.selectionStart, el.selectionEnd);
-		if (/^https?:\/\/\S+$/.test(selected)) {
-			const at = el.selectionStart + 1;
-			insert(`[リンクの文字](${selected})`);
-			el.setSelectionRange(at, at + 6);
-		} else {
-			const at = el.selectionStart + (selected || "リンクの文字").length + 3;
-			insert(`[${selected || "リンクの文字"}](https://)`);
-			el.setSelectionRange(at, at + 8);
-		}
-	},
-	image: () => pickFile((file) => insertImages([file])),
-};
-
-/** Enter で <br> を付けるべき行か（見出し・箇条書き・コードなどは除く） */
-function needsBreak() {
-	const { value, selectionStart: s, selectionEnd: e } = $("body");
-	if (s !== e) return false;
-	const before = value.slice(0, s);
-	const line = before.slice(before.lastIndexOf("\n") + 1);
-	if (!line.trim() || /<br\s*\/?>\s*$/i.test(line)) return false;
-	if (/^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||:::|```|~~~|<)/.test(line) || /^( {4}|\t)/.test(line))
-		return false;
-	return (before.match(/^(```|~~~)/gm) ?? []).length % 2 === 0;
-}
+const { insert, insertBlock, needsBreak, commands } = createEditor($("body"), { changed });
+commands.image = () => pickFile((file) => insertImages([file]));
 
 /* ---------- 画像 ---------- */
 let onPick = null;
@@ -316,51 +255,19 @@ function pickFile(callback) {
 	$("file").value = "";
 	$("file").click();
 }
-/** 写真は長辺 2000px の WebP にする。軽くなり、撮影場所などの情報も消える */
-async function prepareImage(file) {
-	const name = (file.name || "image").replace(/\.[^.]+$/, "");
-	const generic = !file.name || /^image\.\w+$/.test(file.name);
-	const stem = generic ? `image-${Date.now().toString(36)}` : name;
-	const ext = { "image/gif": "gif", "image/svg+xml": "svg" }[file.type];
-	if (ext) return { filename: `${stem}.${ext}`, blob: file };
-	let bitmap;
-	try {
-		bitmap = await createImageBitmap(file);
-	} catch {
-		throw new Error(`「${file.name}」は読み込めない画像形式です。JPEG か PNG にしてください。`);
-	}
-	const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
-	const canvas = document.createElement("canvas");
-	canvas.width = Math.round(bitmap.width * scale);
-	canvas.height = Math.round(bitmap.height * scale);
-	canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-	const blob = await new Promise((r) => canvas.toBlob(r, "image/webp", 0.86));
-	return {
-		filename: `${stem}.${blob.type === "image/webp" ? "webp" : "png"}`,
-		blob,
-	};
-}
 async function upload(file) {
-	const { filename, blob } = await prepareImage(file);
+	const { filename, blob, alt } = await prepareImage(file);
 	const query = new URLSearchParams({ name: current.name, filename });
-	return {
-		...(await api(`/api/image?${query}`, { body: blob })),
-		alt: file.name ? filename.replace(/\.\w+$/, "") : "",
-	};
+	return { ...(await api(`/api/image?${query}`, { body: blob })), alt };
 }
 async function insertImages(files) {
 	const post = current;
 	const lines = [];
 	for (const file of files) {
 		const { ref, alt } = await upload(file);
-		lines.push(`![${/^image-/.test(alt) ? "" : alt.replace(/[[\]]/g, "")}](${ref})`);
+		lines.push(`![${alt}](${ref})`);
 	}
-	if (current !== post) return;
-	const el = $("body");
-	const before = el.value.slice(0, el.selectionStart);
-	insert(
-		`${before && !before.endsWith("\n\n") ? (before.endsWith("\n") ? "\n" : "\n\n") : ""}${lines.join("\n\n")}\n\n`,
-	);
+	if (current === post) insertBlock(lines.join("\n\n"));
 }
 const imagesOf = (transfer) =>
 	[...(transfer?.files ?? [])].filter((f) => f.type.startsWith("image/"));

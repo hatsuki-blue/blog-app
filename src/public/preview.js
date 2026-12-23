@@ -1,5 +1,5 @@
 /**
- * 執筆用の簡易プレビュー。
+ * 執筆用の簡易プレビュー。PC 版とスマホ版の両方で使う。
  * iframe は sandbox（スクリプト禁止）なので、本文に HTML が混ざっていても実行されない。
  */
 import { marked } from "/vendor/marked.js";
@@ -40,7 +40,8 @@ function notes(markdown) {
 		);
 }
 
-export function renderPreview(frame, title, markdown, file) {
+/** imageUrl は、記事に書かれた画像パスを表示用の URL に変える関数 */
+export function renderPreview(frame, title, markdown, imageUrl) {
 	const doc = frame.contentDocument;
 	if (!doc.getElementById("post")) {
 		doc.head.innerHTML = `<base target="_blank"><style>${STYLE}</style>`;
@@ -54,12 +55,12 @@ export function renderPreview(frame, title, markdown, file) {
 		"text/html",
 	);
 	for (const img of parsed.querySelectorAll("img[src]")) {
-		img.setAttribute("src", mediaUrl(img.getAttribute("src"), file));
+		img.setAttribute("src", imageUrl(img.getAttribute("src")));
 	}
 	doc.getElementById("post").replaceChildren(...parsed.body.childNodes);
 }
 
-/** 記事内の画像パスを、アプリが配信する URL に変える */
+/** 記事内の画像パスを、PC 版のサーバーが配信する URL に変える */
 export function mediaUrl(ref, file) {
 	if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) return ref;
 	if (ref.startsWith("/")) return `/media/public${ref}`;

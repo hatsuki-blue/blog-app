@@ -8,7 +8,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PostError } from "./posts.mjs";
+import { PostError } from "./post-format.mjs";
 
 const PNPM = path
 	.join(path.dirname(fileURLToPath(import.meta.url)), "../node_modules/pnpm/bin/pnpm.cjs")

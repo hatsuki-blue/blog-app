@@ -1,0 +1,515 @@
+:root {
+	color-scheme: light dark;
+	--bg: light-dark(#e9eef6, #0b1016);
+	--panel: light-dark(#fff, #161c24);
+	--line: light-dark(#d5dde9, #2a3340);
+	--text: light-dark(#1c2430, #e6ebf2);
+	--dim: light-dark(#5a6678, #98a5b7);
+	--accent: light-dark(#2f62bf, #7fb0ff);
+	--on-accent: light-dark(#fff, #0b1524);
+	--soft: light-dark(#e3ecfb, #20304a);
+	--warn: light-dark(#8a5200, #f0b860);
+	--danger: light-dark(#b3261e, #ff9d94);
+	--side: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+	font:
+		16px/1.6 system-ui,
+		-apple-system,
+		"Hiragino Sans",
+		"Noto Sans JP",
+		sans-serif;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+* {
+	box-sizing: border-box;
+	-webkit-tap-highlight-color: transparent;
+}
+[hidden] {
+	display: none !important;
+}
+html,
+body {
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+	overscroll-behavior: none;
+	background: var(--panel);
+	color: var(--text);
+}
+
+/* 画面全体。キーボードが出たら、残りの見えている範囲に縮む (app.js の fit) */
+.app {
+	position: fixed;
+	top: var(--top, 0);
+	left: 0;
+	right: 0;
+	height: var(--height, 100dvh);
+	display: flex;
+	flex-direction: column;
+	padding-top: env(safe-area-inset-top);
+	background: var(--panel);
+}
+.app > section {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+.scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 16px var(--side) calc(24px + env(safe-area-inset-bottom));
+}
+
+button,
+input,
+textarea,
+select {
+	font: inherit;
+	color: inherit;
+}
+button,
+.button {
+	display: inline-block;
+	min-height: 44px;
+	padding: 9px 16px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel);
+	color: var(--text);
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+button:active,
+.button:active {
+	background: var(--soft);
+}
+button:disabled {
+	opacity: 0.45;
+}
+button.primary {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--on-accent);
+	font-weight: 600;
+}
+button.quiet {
+	border-color: transparent;
+	background: none;
+	color: var(--accent);
+}
+button.danger {
+	color: var(--danger);
+	border-color: currentColor;
+}
+.wide {
+	display: block;
+	width: 100%;
+}
+/* 16px より小さい入力欄は、iPhone で押したときに画面が拡大される */
+input:not([type="checkbox"]),
+select {
+	display: block;
+	width: 100%;
+	min-height: 46px;
+	padding: 9px 12px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel);
+	-webkit-appearance: none;
+	appearance: none;
+	font-size: 16px;
+}
+input[type="date"] {
+	text-align: left;
+}
+input[type="checkbox"] {
+	width: 22px;
+	height: 22px;
+	flex: none;
+	margin: 0;
+	accent-color: var(--accent);
+}
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+a {
+	color: var(--accent);
+	overflow-wrap: anywhere;
+}
+h1,
+h2 {
+	line-height: 1.4;
+	margin: 0;
+}
+label,
+.field {
+	display: block;
+	margin-top: 16px;
+	font-size: 14px;
+	color: var(--dim);
+}
+label > input:not([type="checkbox"]),
+label > select {
+	margin-top: 4px;
+	color: var(--text);
+}
+label.check {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	margin-top: 8px;
+	font-size: 16px;
+	color: var(--text);
+}
+.hint,
+.label {
+	font-size: 14px;
+	color: var(--dim);
+	overflow-wrap: anywhere;
+}
+.error {
+	color: var(--danger);
+	overflow-wrap: anywhere;
+}
+p.error,
+.error p {
+	white-space: pre-wrap;
+}
+.error pre {
+	white-space: pre-wrap;
+	font-size: 13px;
+}
+.row {
+	display: flex;
+	gap: 8px;
+}
+
+.notice {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 4px 6px var(--side);
+	border-bottom: 1px solid var(--line);
+	background: var(--soft);
+	font-size: 14px;
+	line-height: 1.5;
+}
+.notice p {
+	flex: 1;
+	margin: 0;
+	white-space: pre-wrap;
+}
+.notice button {
+	flex: none;
+	font-size: 14px;
+	padding: 6px 12px;
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 56px;
+	padding: 6px calc(var(--side) - 8px);
+}
+.bar h1 {
+	flex: 1;
+	padding-left: 8px;
+	font-size: 22px;
+}
+.bar button {
+	flex: none;
+	padding-inline: 12px;
+}
+
+/* 最初の設定・アプリの設定 */
+#setup {
+	background: var(--bg);
+}
+#setup > img {
+	display: block;
+	margin: 12px auto 8px;
+}
+#setup > h1,
+#setup > .lead {
+	text-align: center;
+}
+#setup > .lead {
+	margin: 4px 0 20px;
+	color: var(--dim);
+	text-wrap: balance;
+}
+#settings > .scroll {
+	background: var(--bg);
+}
+.card {
+	max-width: 520px;
+	margin: 0 auto 14px;
+	padding: 18px 16px;
+	border-radius: 14px;
+	background: var(--panel);
+}
+.card h2 {
+	font-size: 17px;
+}
+.card p {
+	margin: 8px 0 12px;
+}
+.card ol {
+	margin: 14px 0 4px;
+	padding-left: 1.5em;
+}
+.card li {
+	margin: 6px 0;
+}
+.card form .primary,
+form.card .primary {
+	margin-top: 14px;
+}
+code {
+	font:
+		0.9em ui-monospace,
+		Menlo,
+		monospace;
+}
+
+/* 記事の一覧 */
+.search {
+	padding: 0 var(--side) 10px;
+	border-bottom: 1px solid var(--line);
+}
+#posts {
+	padding: 0;
+}
+#posts button {
+	display: block;
+	width: 100%;
+	padding: 12px var(--side);
+	border: 0;
+	border-bottom: 1px solid var(--line);
+	border-radius: 0;
+	background: none;
+	text-align: left;
+}
+#posts button:active {
+	background: var(--soft);
+}
+#posts b {
+	display: block;
+	overflow-wrap: anywhere;
+}
+#posts small {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+	font-size: 14px;
+	color: var(--dim);
+}
+.empty {
+	padding: 40px var(--side);
+	text-align: center;
+	color: var(--dim);
+}
+.badge {
+	padding: 0 8px;
+	border-radius: 6px;
+	background: var(--soft);
+	color: var(--accent);
+	font-size: 13px;
+}
+.badge.warn {
+	background: none;
+	color: var(--warn);
+	box-shadow: inset 0 0 0 1px currentColor;
+}
+.bottom {
+	padding: 10px var(--side) calc(10px + env(safe-area-inset-bottom));
+	border-top: 1px solid var(--line);
+}
+
+/* 記事の編集 */
+.saved {
+	flex: 1;
+	min-width: 0;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--dim);
+	text-align: center;
+}
+.saved.bad {
+	color: var(--danger);
+}
+.tabs {
+	display: flex;
+	border-bottom: 1px solid var(--line);
+}
+.tabs button {
+	flex: 1;
+	padding: 8px 4px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	border-radius: 0;
+	background: none;
+	color: var(--dim);
+	font-size: 15px;
+}
+.tabs button[aria-selected="true"] {
+	border-bottom-color: var(--accent);
+	color: var(--text);
+	font-weight: 600;
+}
+#write,
+#view {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+input.title:not([type="checkbox"]) {
+	flex: none;
+	min-height: 52px;
+	padding: 10px var(--side);
+	border: 0;
+	border-bottom: 1px solid var(--line);
+	border-radius: 0;
+	font-size: 20px;
+	font-weight: 700;
+}
+#body {
+	flex: 1;
+	min-height: 0;
+	padding: 14px var(--side);
+	border: 0;
+	background: none;
+	line-height: 1.8;
+	resize: none;
+	overscroll-behavior: contain;
+}
+#body:focus-visible,
+input.title:focus-visible {
+	outline: none;
+}
+.toolbar {
+	flex: none;
+	display: flex;
+	gap: 6px;
+	overflow-x: auto;
+	padding: 6px var(--side) calc(6px + env(safe-area-inset-bottom));
+	border-top: 1px solid var(--line);
+	scrollbar-width: none;
+}
+.toolbar button {
+	flex: none;
+	padding: 8px 12px;
+	font-size: 15px;
+	white-space: nowrap;
+}
+button[aria-pressed="true"] {
+	background: var(--soft);
+	border-color: var(--accent);
+	color: var(--accent);
+}
+/* 本文の入力中は、題名と切り替えを隠して書く場所を広くする */
+.typing .tabs,
+.typing .title,
+.typing .notice {
+	display: none;
+}
+.typing .toolbar {
+	padding-bottom: 6px;
+}
+#preview {
+	flex: 1;
+	width: 100%;
+	border: 0;
+}
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+.chips button {
+	padding: 8px 14px;
+	font-size: 15px;
+}
+#cover {
+	display: block;
+	max-width: 100%;
+	max-height: 180px;
+	margin: 6px 0;
+	border-radius: 10px;
+}
+#cover-pick {
+	margin-top: 4px;
+}
+#discard {
+	margin-top: 20px;
+}
+
+/* キーボードが出ても隠れないよう、上に寄せて出す */
+dialog {
+	position: fixed;
+	top: calc(var(--top, 0px) + env(safe-area-inset-top) + 16px);
+	width: min(480px, calc(100vw - 24px));
+	max-height: calc(var(--height, 100dvh) - env(safe-area-inset-top) - 32px);
+	margin: 0 auto;
+	padding: 20px 18px;
+	overflow-y: auto;
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	background: var(--panel);
+	color: var(--text);
+}
+dialog::backdrop {
+	background: rgb(0 0 0 / 0.5);
+}
+dialog h2 {
+	font-size: 19px;
+}
+.files {
+	margin: 0;
+	padding: 8px 12px;
+	list-style: none;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	font-size: 14px;
+}
+.files li {
+	overflow-wrap: anywhere;
+}
+.files i {
+	margin-right: 8px;
+	font-style: normal;
+	color: var(--accent);
+}
+.steps {
+	padding-left: 1.6em;
+	color: var(--dim);
+}
+.steps li {
+	margin: 8px 0;
+}
+.steps .now {
+	color: var(--text);
+	font-weight: 600;
+}
+.steps .done::after {
+	content: " ✓";
+	color: var(--accent);
+}
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 20px;
+}
